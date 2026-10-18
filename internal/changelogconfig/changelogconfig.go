@@ -20,12 +20,15 @@ var data []byte
 // a looser version-heading match for formulae whose auto-detected changelog
 // file uses unmarked plain-text section headers rather than Markdown
 // ATX/Setext headings. Prerelease restricts release notes to GitHub-flagged
-// pre-releases, for preview channels.
+// pre-releases, for preview channels. VersionParts, if set, shortens
+// versions to that many components before matching, for changelogs that
+// document releases less precisely than Homebrew versions them.
 type Entry struct {
-	URL         string `json:"url"`
-	Repo        string `json:"repo"`
-	LaxHeadings bool   `json:"lax_headings"`
-	Prerelease  bool   `json:"prerelease"`
+	URL          string `json:"url"`
+	Repo         string `json:"repo"`
+	LaxHeadings  bool   `json:"lax_headings"`
+	Prerelease   bool   `json:"prerelease"`
+	VersionParts int    `json:"version_parts"`
 }
 
 var entries = parse()

@@ -96,6 +96,10 @@ type Source struct {
 	// channels (e.g. zed@preview) whose release history is interleaved with
 	// the stable channel's.
 	PrereleasesOnly bool
+
+	// VersionParts, if non-zero, shortens versions to that many components
+	// before matching (raycast's "2.8.1.0" is documented as "v2.8").
+	VersionParts int
 }
 
 // ResolveSource determines where the named package's changelog comes from:
@@ -103,7 +107,7 @@ type Source struct {
 // GitHub repo auto-detected from Homebrew's homepage/url metadata.
 func ResolveSource(name, version, homepage, url string) Source {
 	e := changelogconfig.Get(name)
-	s := Source{ManualURL: changelogconfig.ExpandURL(e.URL, version), LaxHeadings: e.LaxHeadings, PrereleasesOnly: e.Prerelease}
+	s := Source{ManualURL: changelogconfig.ExpandURL(e.URL, version), LaxHeadings: e.LaxHeadings, PrereleasesOnly: e.Prerelease, VersionParts: e.VersionParts}
 	switch {
 	case e.Repo != "":
 		s.Owner, s.Repo, _ = strings.Cut(e.Repo, "/")
@@ -147,6 +151,9 @@ func (s Source) Fetch(installed, current string, onStage func(stage string)) Cha
 	if onStage == nil {
 		onStage = func(string) {}
 	}
+	if s.VersionParts > 0 {
+		installed, current = shortenVersion(installed, s.VersionParts), shortenVersion(current, s.VersionParts)
+	}
 	if s.ManualURL != "" {
 		section, found, err := FetchManualSection(s.ManualURL, current, installed, s.LaxHeadings)
 		return Changelog{Origin: FromManual, Section: section, Found: found, Err: err}
@@ -169,6 +176,11 @@ func (s Source) Fetch(installed, current string, onStage func(stage string)) Cha
 	c.Releases, c.Err = FetchReleases(s.Owner, s.Repo, installed, current, s.PrereleasesOnly)
 	c.Found = slices.ContainsFunc(c.Releases, func(r Release) bool { return version.MatchesTag(r.TagName, current) })
 	return c
+}
+
+func shortenVersion(v string, parts int) string {
+	p := strings.Split(v, ".")
+	return strings.Join(p[:min(parts, len(p))], ".")
 }
 
 var (

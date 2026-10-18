@@ -114,6 +114,7 @@ func TestResolveSource(t *testing.T) {
 		{"pnpm", "https://pnpm.io", Source{Owner: "pnpm", Repo: "pnpm"}},
 		{"zed@preview", "https://zed.dev", Source{Owner: "zed-industries", Repo: "zed", PrereleasesOnly: true}},
 		{"tmux", "https://github.com/tmux/tmux", Source{Owner: "tmux", Repo: "tmux", LaxHeadings: true}},
+		{"raycast", "https://raycast.com/", Source{ManualURL: "https://www.raycast.com/changelog", LaxHeadings: true, VersionParts: 2}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.pkg, func(t *testing.T) {
@@ -810,6 +811,19 @@ func TestSourceFetch_PrereleasesOnly(t *testing.T) {
 	c := Source{Owner: "o", Repo: "r", PrereleasesOnly: true}.Fetch("1.0.0", "2.1.0", nil)
 	if len(c.Releases) != 1 || c.Releases[0].TagName != "v2.1.0-pre" || !c.Found {
 		t.Errorf("got %+v, want only the v2.1.0-pre pre-release", c)
+	}
+}
+
+func TestSourceFetch_VersionPartsShortensVersions(t *testing.T) {
+	// raycast: cask 2.8.1.0, but the changelog only documents minor releases.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "v2.8\nnew stuff\nv2.7\nold stuff\n")
+	}))
+	defer srv.Close()
+
+	c := Source{ManualURL: srv.URL, LaxHeadings: true, VersionParts: 2}.Fetch("2.7.3.0", "2.8.1.0", nil)
+	if !c.Found || c.Section != "v2.8\nnew stuff" {
+		t.Errorf("got %+v, want the v2.8 section", c)
 	}
 }
 
