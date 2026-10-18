@@ -38,6 +38,9 @@ brews:
     homepage: "https://github.com/garthdw/brew-changes"
     description: "Interactive changelog viewer for outdated Homebrew packages"
     license: "MIT"
+    # Both formulae install `brew-changes`, so only one can be linked at a time.
+    conflicts:
+      - brew-changes-rs
     commit_author:
       name: Garth de Wet
       email: garth@dewet.dev
